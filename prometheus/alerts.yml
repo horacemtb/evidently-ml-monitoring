@@ -1,0 +1,11 @@
+groups:
+  - name: model_quality
+    rules:
+      - alert: ModelF1BelowThreshold
+        expr: model_f1_score < model_f1_threshold
+        for: 15s
+        labels:
+          severity: warning
+        annotations:
+          summary: "F1 for class D is below the reference-based threshold"
+          description: "Current F1 is {{ printf \"%.3f\" $value }}. Inspect the drift report for the current batch."

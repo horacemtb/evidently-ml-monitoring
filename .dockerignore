@@ -1,0 +1,6 @@
+.git/
+.venv/
+.work/
+__pycache__/
+outputs/
+docs/
