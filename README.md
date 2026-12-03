@@ -66,3 +66,13 @@ docker compose down --volumes
 - **Алерт.** Экспортируется F1 из Evidently для положительного класса `D`. Порог равен F1 на эталоне минус 0,10. Условие `model_f1_score < model_f1_threshold` должно выполняться не менее 15 секунд.
 
 Основной сценарий находится в [`monitoring/service.py`](monitoring/service.py), подготовка данных и имитация сдвигов — в [`monitoring/model.py`](monitoring/model.py), расчёты и отчёты — в [`monitoring/checks.py`](monitoring/checks.py). Настройки Prometheus находятся в [`prometheus/`](prometheus/).
+
+## Тесты
+
+С установленным `uv` выполните из корня проекта:
+
+```powershell
+uv run --locked python -m pytest -q
+```
+
+Тесты проверяют разделение данных, дрифт и падение F1, а также сигнал fairness. Docker для тестов не нужен. GitHub Actions выполняет ту же команду при `push` и в pull request.
