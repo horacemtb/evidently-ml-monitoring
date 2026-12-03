@@ -1,1 +1,1 @@
-"""Local monitoring demonstration for a binary classifier."""
+"""Локальная демонстрация мониторинга бинарного классификатора."""

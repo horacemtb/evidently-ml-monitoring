@@ -1,4 +1,4 @@
-"""Run monitoring scenarios, serve the results and expose F1 to Prometheus."""
+"""Запуск сценариев мониторинга, выдача отчётов и экспорт F1 в Prometheus."""
 
 from contextlib import asynccontextmanager
 from pathlib import Path
@@ -42,6 +42,7 @@ class Monitor:
         self.latest = self.run("normal")
 
     def run(self, scenario: Scenario) -> dict:
+
         with self.lock:
             batch = prepare_batch(self.model, self.current, scenario)
             report_name = f"{scenario}.html"

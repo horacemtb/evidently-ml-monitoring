@@ -1,4 +1,4 @@
-"""Prepare the data, fit the classifier and simulate monitored batches."""
+"""Подготовка данных, обучение классификатора и имитация рабочих пакетов."""
 
 from pathlib import Path
 from typing import Literal
@@ -34,17 +34,23 @@ FEATURES = NUMERIC_FEATURES + CATEGORICAL_FEATURES
 
 
 def load_data(path: Path) -> pd.DataFrame:
+
     data = pd.read_csv(path)
     required_columns = ["id", "Status", "Sex", *FEATURES]
     missing_columns = sorted(set(required_columns) - set(data.columns))
+
     if missing_columns:
         raise ValueError(f"Missing columns in {path}: {', '.join(missing_columns)}")
+
     if data[required_columns].isna().any().any():
         raise ValueError(f"Missing values in required columns in {path}")
+
     if data["id"].duplicated().any():
         raise ValueError(f"Duplicate ids in {path}")
+
     if not data["Status"].isin(["C", "CL", "D"]).all():
         raise ValueError(f"Expected only C, CL and D in Status in {path}")
+
     if not data["Sex"].isin(["F", "M"]).all():
         raise ValueError(f"Expected only F and M in Sex in {path}")
 
@@ -52,11 +58,12 @@ def load_data(path: Path) -> pd.DataFrame:
     strata = data.groupby(["Sex", "Status"]).size()
     if len(strata) != 4 or strata.min() < 5:
         raise ValueError("Every Sex and Status combination needs at least five rows")
+
     return data
 
 
 def split_data(data: pd.DataFrame) -> tuple[pd.DataFrame, pd.DataFrame, pd.DataFrame]:
-    # Keep both outcomes represented in each group in the two held-out splits.
+    # Сохраняем оба исхода в каждой группе эталонной и рабочей выборок.
     train, held_out = train_test_split(
         data, test_size=0.40, stratify=data[["Sex", "Status"]], random_state=SEED
     )
@@ -67,7 +74,7 @@ def split_data(data: pd.DataFrame) -> tuple[pd.DataFrame, pd.DataFrame, pd.DataF
 
 
 def fit_model(train: pd.DataFrame) -> Pipeline:
-    # Sex is retained for group evaluation. N_Days describes recorded follow-up.
+    # Пол используем для оценки модели по группам.
     preprocessor = ColumnTransformer(
         [
             ("numeric", "passthrough", NUMERIC_FEATURES),
@@ -83,6 +90,7 @@ def fit_model(train: pd.DataFrame) -> Pipeline:
     )
     model = make_pipeline(preprocessor, forest)
     model.fit(train[FEATURES], train["Status"])
+
     return model
 
 
@@ -93,18 +101,22 @@ def predict_batch(model: Pipeline, data: pd.DataFrame) -> pd.DataFrame:
 
 
 def prepare_batch(model: Pipeline, current: pd.DataFrame, scenario: Scenario) -> pd.DataFrame:
+
     batch = current.copy()
+
     if scenario == "drift":
-        # Change the class mix by removing whole rows while preserving their labels.
+        # Меняем доли классов отбором строк и сохраняем их исходные метки.
         cases = batch.loc[batch["Status"] == "D"]
         removed = cases.sample(frac=1 - POSITIVE_FRACTION_KEPT, random_state=SEED)
         batch = batch.drop(index=removed.index)
         batch["Age"] += AGE_SHIFT_DAYS
 
     batch = predict_batch(model, batch)
+
     if scenario == "bias":
-        # Suppress some positive predictions in M without looking at actual outcomes.
+        # Меняем часть прогнозов D в группе M независимо от фактических исходов.
         candidates = batch.loc[(batch["Sex"] == "M") & (batch["prediction"] == "D")]
         suppressed = candidates.sample(frac=PREDICTION_FRACTION_SUPPRESSED, random_state=SEED)
         batch.loc[suppressed.index, "prediction"] = "C"
+        
     return batch
