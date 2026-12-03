@@ -12,7 +12,7 @@
 docker compose up --build -d
 ```
 
-Дождаться ответа со сценарием `normal`. Пока сервис запускается, повторять команду через несколько секунд.
+Дождаться ответа со сценарием `normal`. Статус сервиса можно узнать, выполнив команду ниже.
 
 ```powershell
 Invoke-RestMethod http://localhost:8000/status | ConvertTo-Json -Depth 6
